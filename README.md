@@ -2,6 +2,8 @@
 
 Site de agendamento com horários compartilhados entre os clientes. Cada vaga dura 35 minutos: 30 minutos para o corte e 5 minutos de intervalo. A agenda funciona de terça a sábado, das 09h às 12h e das 13h às 19h, com almoço das 12h às 13h. O último horário começa às 18h15.
 
+Excepcionalmente, em 24 e 31 de dezembro de 2026, o atendimento vai até as 21h. Mantendo os intervalos de 35 minutos, o último horário começa às 20h e termina às 20h35.
+
 ## Executar localmente
 
 Requer Java 21 e Maven. Na pasta do projeto, compile e execute:

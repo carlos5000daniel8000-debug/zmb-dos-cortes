@@ -64,7 +64,8 @@ public final class BookingServer {
     private static final Duration ADMIN_SESSION_DURATION = Duration.ofHours(8);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final ConcurrentMap<String, Instant> ADMIN_SESSIONS = new ConcurrentHashMap<>();
-    private static final List<String> ALLOWED_SLOTS = buildAllowedSlots();
+    private static final List<String> ALLOWED_SLOTS = buildAllowedSlots(18 * 60 + 15);
+    private static final List<String> EXTENDED_SLOTS = buildAllowedSlots(20 * 60);
     private static final Map<String, StaticFile> STATIC_FILES = Map.of(
         "/", new StaticFile("index.html", "text/html; charset=utf-8"),
         "/index.html", new StaticFile("index.html", "text/html; charset=utf-8"),
@@ -921,7 +922,7 @@ public final class BookingServer {
             LocalDate selectedDate = validateAppointmentDate(query.get("date"));
             List<String> bookedTimes = getBookedTimes(selectedDate);
             JsonArray slots = new JsonArray();
-            for (String slot : ALLOWED_SLOTS) {
+            for (String slot : allowedSlotsFor(selectedDate)) {
                 JsonObject item = new JsonObject();
                 item.addProperty("time", slot);
                 item.addProperty(
@@ -1019,7 +1020,7 @@ public final class BookingServer {
             sendError(exchange, 400, exception.getMessage());
             return;
         }
-        if (!ALLOWED_SLOTS.contains(selectedTime)
+        if (!allowedSlotsFor(selectedDate).contains(selectedTime)
                 || !appointmentIsInFuture(selectedDate, selectedTime)) {
             sendError(exchange, 400, "Esse horário não está disponível para agendamento.");
             return;
@@ -1238,7 +1239,7 @@ public final class BookingServer {
     private static List<String> getBookedTimes(LocalDate selectedDate) throws SQLException {
         try (Connection connection = openConnection()) {
             if (isDateClosed(connection, selectedDate)) {
-                return new ArrayList<>(ALLOWED_SLOTS);
+                return new ArrayList<>(allowedSlotsFor(selectedDate));
             }
         }
         List<String> bookedTimes = new ArrayList<>();
@@ -1364,10 +1365,15 @@ public final class BookingServer {
             .isAfter(LocalDateTime.now(LOCAL_ZONE));
     }
 
-    private static List<String> buildAllowedSlots() {
+    private static List<String> allowedSlotsFor(LocalDate date) {
+        return date.equals(LocalDate.of(2026, 12, 24)) || date.equals(LocalDate.of(2026, 12, 31))
+            ? EXTENDED_SLOTS : ALLOWED_SLOTS;
+    }
+
+    private static List<String> buildAllowedSlots(int lastAfternoonSlot) {
         List<String> slots = new ArrayList<>();
         addSlots(slots, 9 * 60, 11 * 60 + 20);
-        addSlots(slots, 13 * 60, 18 * 60 + 15);
+        addSlots(slots, 13 * 60, lastAfternoonSlot);
         return List.copyOf(slots);
     }
 
